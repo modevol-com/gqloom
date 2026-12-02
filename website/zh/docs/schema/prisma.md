@@ -17,7 +17,8 @@
 
 ```prisma title="schema.prisma"
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 generator gqloom { // [!code hl]
@@ -26,7 +27,6 @@ generator gqloom { // [!code hl]
 
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
 }
 
 model User {
@@ -46,13 +46,26 @@ model Post {
 }
 ```
 
+从 Prisma 7 开始，数据库连接 URL 在 `prisma.config.ts` 中配置，而不再写在 `datasource` 块中：
+
+```ts title="prisma.config.ts"
+import { defineConfig } from "prisma/config"
+
+export default defineConfig({
+  schema: "prisma/schema.prisma",
+  datasource: {
+    url: "file:./dev.db",
+  },
+})
+```
+
 ### generator 参数
 `generator` 接受以下参数：
 
 | 参数           | 说明                                                                      | 默认值                                  |
 | -------------- | ------------------------------------------------------------------------- | --------------------------------------- |
 | `gqloomPath`   | GQLoom 包的路径。                                                         | `@gqloom/prisma`                        |
-| `clientOutput` | Prisma 客户端的路径。                                                     | `node_modules/@prisma/client`           |
+| `clientOutput` | Prisma 客户端的路径。                                                     | `client` 生成器的 `output`              |
 | `output`       | 生成的文件所在的文件夹路径。                                              | `node_modules/@gqloom/prisma/generated` |
 | `commonjsFile` | CommonJS 文件的文件名。使用空字符串 `""` 将跳过 CommonJS 文件的生成。     | `index.cjs`                             |
 | `moduleFile`   | ES 模块文件的文件名。使用空字符串 `""` 将跳过 ES 模块文件的生成。         | `index.js`                              |
@@ -66,7 +79,7 @@ npx prisma generate
 
 ## 使用丝线
 
-在生成丝线后，我们可以在 `resolver` 中使用，同时我们使用 `useSelectedFields` 以确保只选择 GraphQL 查询所需要的字段：
+在生成丝线后，我们可以在 `resolver` 中使用，同时我们使用 `useSelectedFields` 以确保只选择 GraphQL 查询所需要的字段。Prisma 7 通过[驱动适配器](https://www.prisma.io/docs/orm/v7/core-concepts/supported-databases/database-drivers)连接数据库，因此我们需要将适配器传入 `PrismaClient`：
 
 ```ts
 import { resolver, query, field, weave } from '@gqloom/core'
@@ -75,9 +88,11 @@ import { useSelectedFields } from "@gqloom/prisma/context"
 import { ValibotWeaver } from '@gqloom/valibot'
 import { Post, User } from '@gqloom/prisma/generated'
 import * as v from 'valibot'
-import { PrismaClient } from '@prisma/client'
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
+import { PrismaClient } from './generated/prisma/client'
 
-const db = new PrismaClient({})
+const adapter = new PrismaBetterSqlite3({ url: 'file:./dev.db' })
+const db = new PrismaClient({ adapter })
 
 const userResolver = resolver.of(User, {
   user: query(User.nullable(), {
@@ -223,9 +238,11 @@ export const schema = weave(userConfig, userResolver, postResolver)
 import { Post, User } from '@gqloom/prisma/generated'
 import { PrismaResolverFactory } from '@gqloom/prisma'
 
-import { PrismaClient } from '@prisma/client'
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
+import { PrismaClient } from './generated/prisma/client'
 
-const db = new PrismaClient({})
+const adapter = new PrismaBetterSqlite3({ url: 'file:./dev.db' })
+const db = new PrismaClient({ adapter })
 
 const userResolverFactory = new PrismaResolverFactory(User, db)
 const postResolverFactory = new PrismaResolverFactory(Post, db)
