@@ -332,6 +332,9 @@ importers:
       '@prisma/client':
         specifier: ^7.10.1
         version: 7.10.1(prisma@7.10.1(@types/node@26.6.11)(@types/react@19.2.18)(better-sqlite3@13.0.3)(magicast@0.3.5)(react-dom@19.2.1(react@19.2.1))(react@19.2.1)(typescript@7.0.2))(typescript@7.0.2)
+      dotenv:
+        specifier: ^18.0.9
+        version: 18.0.9
       graphql:
         specifier: ^16.14.2
         version: 16.14.2
