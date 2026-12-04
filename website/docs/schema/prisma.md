@@ -17,7 +17,8 @@ Define your Prisma Schema in the `prisma/schema.prisma` file:
 
 ```prisma title="schema.prisma"
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 generator gqloom { // [!code hl]
@@ -26,7 +27,6 @@ generator gqloom { // [!code hl]
 
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
 }
 
 model User {
@@ -46,6 +46,19 @@ model Post {
 }
 ```
 
+Since Prisma 7, the database connection URL is set in `prisma.config.ts` instead of the `datasource` block:
+
+```ts title="prisma.config.ts"
+import { defineConfig } from "prisma/config"
+
+export default defineConfig({
+  schema: "prisma/schema.prisma",
+  datasource: {
+    url: "file:./dev.db",
+  },
+})
+```
+
 ### Generator Parameters
 
 The `generator` accepts the following parameters:
@@ -53,7 +66,7 @@ The `generator` accepts the following parameters:
 | Parameter      | Description                                                                                                                | Default Value                           |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | `gqloomPath`   | The path to the GQLoom package.                                                                                            | `@gqloom/prisma`                        |
-| `clientOutput` | The path to the Prisma client.                                                                                             | `node_modules/@prisma/client`           |
+| `clientOutput` | The path to the Prisma client.                                                                                             | `output` of the `client` generator      |
 | `output`       | The folder path where the generated files will be located.                                                                 | `node_modules/@gqloom/prisma/generated` |
 | `commonjsFile` | The file name of the CommonJS file. Use an empty string `""` to skip generation of the CommonJS file.                      | `index.cjs`                             |
 | `moduleFile`   | The file name of the ES module file. Use an empty string `""` to skip generation of the ES module file.                    | `index.js`                              |
@@ -66,7 +79,7 @@ npx prisma generate
 
 ## Using Silk
 
-After generating the silk, we can use it in the `resolver`. We use `useSelectedFields` to ensure only the fields required by the GraphQL query are selected:
+After generating the silk, we can use it in the `resolver`. We use `useSelectedFields` to ensure only the fields required by the GraphQL query are selected. Prisma 7 connects through a [driver adapter](https://www.prisma.io/docs/orm/v7/core-concepts/supported-databases/database-drivers), so we pass one to `PrismaClient`:
 
 ```ts
 import { resolver, query, field, weave } from '@gqloom/core'
@@ -75,9 +88,11 @@ import { useSelectedFields } from "@gqloom/prisma/context"
 import { ValibotWeaver } from '@gqloom/valibot'
 import { Post, User } from '@gqloom/prisma/generated'
 import * as v from 'valibot'
-import { PrismaClient } from '@prisma/client'
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
+import { PrismaClient } from './generated/prisma/client'
 
-const db = new PrismaClient({})
+const adapter = new PrismaBetterSqlite3({ url: 'file:./dev.db' })
+const db = new PrismaClient({ adapter })
 
 const userResolver = resolver.of(User, {
   user: query(User.nullable(), {
@@ -223,9 +238,11 @@ With the resolver factory, you can quickly define common queries, mutations, and
 import { Post, User } from '@gqloom/prisma/generated'
 import { PrismaResolverFactory } from '@gqloom/prisma'
 
-import { PrismaClient } from '@prisma/client'
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
+import { PrismaClient } from './generated/prisma/client'
 
-const db = new PrismaClient({})
+const adapter = new PrismaBetterSqlite3({ url: 'file:./dev.db' })
+const db = new PrismaClient({ adapter })
 
 const userResolverFactory = new PrismaResolverFactory(User, db)
 const postResolverFactory = new PrismaResolverFactory(Post, db)

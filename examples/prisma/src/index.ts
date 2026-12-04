@@ -1,3 +1,4 @@
+import "dotenv/config"
 import * as fs from "node:fs"
 import { createServer } from "node:http"
 import * as path from "node:path"

@@ -4,11 +4,15 @@
 import { createServer } from "node:http"
 import { weave } from "@gqloom/core"
 import { PrismaResolverFactory } from "@gqloom/prisma"
+import { PrismaPg } from "@prisma/adapter-pg"
 import { createYoga } from "graphql-yoga"
-import { PrismaClient } from "./generated/client"
+import { PrismaClient } from "./generated/client/client"
 import { Post, User } from "./generated/gqloom"
 
-const db = new PrismaClient()
+const adapter = new PrismaPg({
+  connectionString: process.env.DATABASE_URL,
+})
+const db = new PrismaClient({ adapter })
 
 const userResolver = new PrismaResolverFactory(User, db).resolver()
 const postResolver = new PrismaResolverFactory(Post, db).resolver()
@@ -25,11 +29,10 @@ server.listen(4000, () => {
 ```Prisma [schema.prisma]
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
   output = "../src/generated/client"
 }
 
