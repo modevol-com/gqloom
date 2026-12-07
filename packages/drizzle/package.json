@@ -53,7 +53,7 @@
   "devDependencies": {
     "@gqloom/core": "workspace:*",
     "@gqloom/valibot": "workspace:*",
-    "@libsql/client": "^0.15.15",
+    "@libsql/client": "^0.18.0",
     "@types/pg": "^8.23.1",
     "dotenv": "^18.0.9",
     "drizzle-kit": "^0.31.11",
