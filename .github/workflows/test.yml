@@ -35,6 +35,8 @@ jobs:
         run: pnpm -r run generate
       - name: Type check
         run: pnpm run check:type
+      - name: Type check the built typings
+        run: pnpm -F @gqloom/core run check:type:dist
 
   test:
     name: Run Uint test

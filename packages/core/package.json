@@ -37,7 +37,8 @@
   },
   "scripts": {
     "build": "tsdown",
-    "check:type": "tsgo --noEmit && tsgo --noEmit -p test-types/register"
+    "check:type": "tsgo --noEmit && tsgo --noEmit -p test-types/register && node test-types/built/check-sync.mjs",
+    "check:type:dist": "tsgo --noEmit -p test-types/built"
   },
   "files": [
     "dist"
