@@ -27,7 +27,7 @@
   "peerDependencies": {
     "@apollo/subgraph": ">= 2.0.0",
     "@gqloom/core": ">= 0.10.0",
-    "graphql": ">= 16.8.0"
+    "graphql": "^16.8.0 || ^17.0.0"
   },
   "devDependencies": {
     "@apollo/server": "^5.5.1",
