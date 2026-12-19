@@ -22,13 +22,20 @@ jobs:
         run: pnpm run check:lint
 
   type-check:
-    name: Run type check
+    name: Run type check (graphql ${{ matrix.graphql }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        graphql: ["16", "17"]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Setup pnpm
         uses: ./.github/actions/pnpm
+        with:
+          # 16 is the lockfile version: install it frozen.
+          graphql: ${{ matrix.graphql == '17' && '^17.1.0' || '' }}
       - name: Build
         run: pnpm run build
       - name: Generate
@@ -39,8 +46,12 @@ jobs:
         run: pnpm -F @gqloom/core run check:type:dist
 
   test:
-    name: Run Uint test
+    name: Run Uint test (graphql ${{ matrix.graphql }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        graphql: ["16", "17"]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -49,6 +60,9 @@ jobs:
           docker compose -f docker-compose.yml up -d
       - name: Setup pnpm
         uses: ./.github/actions/pnpm
+        with:
+          # 16 is the lockfile version: install it frozen.
+          graphql: ${{ matrix.graphql == '17' && '^17.1.0' || '' }}
       - name: Build
         run: pnpm run build
       - name: Init Tables

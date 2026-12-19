@@ -367,8 +367,8 @@ importers:
         specifier: ^16.14.2
         version: 16.14.2
       graphql-query-complexity:
-        specifier: ^1.1.1
-        version: 1.1.1(graphql@16.14.2)
+        specifier: ^2.0.0
+        version: 2.0.0(graphql@16.14.2)
       graphql-yoga:
         specifier: ^6.0.1
         version: 6.0.1(graphql@16.14.2)(pino@10.3.1)
@@ -4941,8 +4941,8 @@ packages:
     peerDependencies:
       graphql: ^16.14.2
 
-  graphql-query-complexity@1.1.1:
-    resolution: {integrity: sha512-q0u1yrPYdEYnhEL4x6xeEoOHdHUV4hISrI/uDFhOaxLvIN60RqlzV3kW6N0f+0pygGM9wjskl1cD5/55G+TPmw==}
+  graphql-query-complexity@2.0.0:
+    resolution: {integrity: sha512-gmdNp8Lq3KbJcWeX9mpIqpIxD2oDEVO5QgZtw7eiDB7Q1RYMlqDFQnGq6ZcaDclBNcwTnyOCHUtEr3qAjnUDVg==}
     peerDependencies:
       graphql: ^16.14.2
 
@@ -10789,7 +10789,7 @@ snapshots:
       lodash.merge: 4.6.2
       lodash.mergewith: 4.6.2
 
-  graphql-query-complexity@1.1.1(graphql@16.14.2):
+  graphql-query-complexity@2.0.0(graphql@16.14.2):
     dependencies:
       graphql: 16.14.2
       lodash.get: 4.4.2
