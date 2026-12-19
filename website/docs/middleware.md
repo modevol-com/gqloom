@@ -16,6 +16,7 @@ Middleware is a function that will be injected with an `options` object as a par
 The `options` object can also be directly used as the `next` function.
 
 Additionally, we can use `useContext()` and `useResolverPayload()` to get the context and more information of the current resolver function.
+`payload.context` and `useContext()` follow the context type registered in `GQLoomRegister` (`object` when none is registered), see [Typing the Context](./context#typing-the-context).
 
 A minimal middleware function is as follows:
 
