@@ -37,7 +37,7 @@
   },
   "scripts": {
     "build": "tsdown",
-    "check:type": "tsgo --noEmit"
+    "check:type": "tsgo --noEmit && tsgo --noEmit -p test-types/register"
   },
   "files": [
     "dist"
