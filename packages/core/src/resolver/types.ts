@@ -328,10 +328,36 @@ export interface SubscriptionFactoryWithChain
     SubscriptionChainFactory<never, undefined> {}
 
 /**
+ * Registers the application's types with GQLoom, by declaration merging:
+ *
+ * ```ts
+ * declare module "@gqloom/core" {
+ *   interface GQLoomRegister {
+ *     context: YogaInitialContext
+ *   }
+ * }
+ * ```
+ *
+ * - `context`: the type of `payload.context` in resolvers and middlewares, and of `useContext()`.
+ *   It must extend `object`: any other type (`unknown`, a primitive, `MyContext | undefined`) is ignored
+ *   and the context stays `object`.
+ */
+export interface GQLoomRegister {}
+
+/**
+ * The context type registered in `GQLoomRegister`, `object` when there is none
+ */
+export type RegisteredContext = GQLoomRegister extends {
+  context: infer TContext extends object
+}
+  ? TContext
+  : object
+
+/**
  * Detailed payload of the current resolver
  */
 export interface ResolverPayload<
-  TContext extends object = object,
+  TContext extends object = RegisteredContext,
   TField extends Loom.BaseField = Loom.BaseField,
 > {
   /**
