@@ -77,7 +77,14 @@ export function ensureInputType(
   if (isUnionType(gqlType))
     throw new Error(`Cannot convert union type ${gqlType.name} to input type`)
   if (isNonNullType(gqlType)) {
-    return new GraphQLNonNull(ensureInputType(gqlType.ofType, options))
+    // `ofType` of a non-null type is never non-null; the cast keeps the
+    // `GraphQLNonNull<T extends GraphQLNullableType>` bound happy in graphql v16 and v17.
+    return new GraphQLNonNull(
+      ensureInputType(gqlType.ofType, options) as Exclude<
+        GraphQLInputType,
+        GraphQLNonNull<any>
+      >
+    )
   }
   if (isListType(gqlType)) {
     return new GraphQLList(ensureInputType(gqlType.ofType, options))
