@@ -8,7 +8,7 @@ const cts = read("./register.cts").split("\n").slice(3).join("\n")
 const ts = read("../register/register.ts")
 if (cts !== ts) {
   process.stderr.write(
-    "test-types/built/register.cts is out of sync with test-types/register/register.ts\n"
+    "test/types/built/register.cts is out of sync with test/types/register/register.ts\n"
   )
   process.exit(1)
 }

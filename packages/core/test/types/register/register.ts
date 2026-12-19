@@ -1,11 +1,8 @@
-// A CommonJS copy of ../register/register.ts: keep the two in sync.
-// The CommonJS typings (dist/*.d.cts) are a separate chunk from the ESM ones,
-// so the registration is checked against both.
 /**
  * Type-only fixture: an application that registers its context type through
  * `GQLoomRegister`. The augmentation is global to the TypeScript program, so
  * this file is checked in programs of its own (see the tsconfig files under
- * `test-types/`), never with the rest of the tests.
+ * `test/types/`), never with the rest of the tests.
  */
 import {
   field,

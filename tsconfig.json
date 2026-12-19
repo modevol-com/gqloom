@@ -12,5 +12,5 @@
       "@gqloom/*": ["./packages/*/src/index.ts"]
     }
   },
-  "exclude": ["**/node_modules", "**/dist", "packages/core/test-types"]
+  "exclude": ["**/node_modules", "**/dist", "packages/core/test/types"]
 }
