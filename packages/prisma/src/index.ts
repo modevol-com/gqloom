@@ -179,7 +179,7 @@ export class PrismaWeaver {
     model: DMMF.Model,
     meta?: PrismaModelMeta
   ) {
-    const existing = weaverContext.getNamedType(model.name)
+    const existing = weaverContext.getNamedType<GraphQLObjectType>(model.name)
     if (existing != null) return new GraphQLNonNull(existing)
 
     const {

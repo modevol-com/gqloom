@@ -19,6 +19,7 @@ import {
   GraphQLObjectType,
   type GraphQLOutputType,
   GraphQLScalarType,
+  getNullableType,
   isListType,
   isNonNullType,
   isOutputType,
@@ -34,6 +35,12 @@ import type {
   PrismaModelMeta,
   PrismaTypes,
 } from "./types"
+
+/**
+ * An output type that is not non-null. graphql.js v17 requires it for
+ * `new GraphQLNonNull(type)`; v16 has no such alias, hence the `Exclude`.
+ */
+type NullableOutputType = Exclude<GraphQLOutputType, GraphQLNonNull<any>>
 
 export class PrismaTypeFactory<
   TModelSilk extends AnyPrismaModelSilk = AnyPrismaModelSilk,
@@ -185,13 +192,18 @@ export class PrismaTypeFactory<
 
                 if (type === SYMBOLS.FIELD_HIDDEN) return null
 
-                if (isList && !isListType(type))
-                  type = new GraphQLList(new GraphQLNonNull(type))
+                if (isList) {
+                  const inner = getNullableType(type)
+                  if (!isListType(inner))
+                    type = new GraphQLList(
+                      new GraphQLNonNull(inner as NullableOutputType)
+                    )
+                }
 
                 // Respect DMMF optionality: if the field should be nullable per DMMF
                 if (!isNonNull && isNonNullType(type)) type = type.ofType
                 if (isNonNull && !isNonNullType(type))
-                  type = new GraphQLNonNull(type)
+                  type = new GraphQLNonNull(type as NullableOutputType)
 
                 return [
                   field.name,
