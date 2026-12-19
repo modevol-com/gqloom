@@ -150,6 +150,10 @@ deno add npm:graphql npm:@gqloom/core npm:arktype npm:@gqloom/json
 ```
 :::
 
+::: tip graphql.js versions
+GQLoom works with both graphql.js v16 and v17. graphql.js v17 requires Node.js 22 or later.
+:::
+
 </template>
 </Tabs>
 
