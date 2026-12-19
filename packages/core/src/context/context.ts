@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks"
-import type { ResolverPayload } from "../resolver/types"
+import type { RegisteredContext, ResolverPayload } from "../resolver/types"
 import type { Middleware } from "../utils"
 import {
   getMemoizationMap,
@@ -28,9 +28,12 @@ export function useResolverPayload(): ResolverPayload | undefined {
 
 /**
  * use context of the current resolver
+ *
+ * The context is typed as the one registered in `GQLoomRegister` (`object` when none is registered),
+ * but it is `undefined` at runtime when called outside a resolver or when `asyncContextProvider` is not used.
  * @returns the context of the current resolver
  */
-export function useContext<TContextType = object>(): TContextType {
+export function useContext<TContextType = RegisteredContext>(): TContextType {
   return useResolverPayload()?.context as TContextType
 }
 
