@@ -44,7 +44,7 @@
     "dist"
   ],
   "peerDependencies": {
-    "graphql": ">= 16.8.0"
+    "graphql": "^16.8.0 || ^17.0.0"
   },
   "keywords": [
     "gqloom",
