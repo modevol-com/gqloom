@@ -80,6 +80,7 @@ createServer(yoga).listen(4000, () => {
 
 在上面的代码中，我们使用 `useContext` 函数从上下文中获取当前请求的 `Authorization` 头部，并将其与 `Hello` 字符串连接起来。
 `useContext` 函数接受一个泛型参数，该参数指定上下文的类型，在这里，我们传入了 `YogaInitialContext` 类型。
+你也可以为整个应用一次性注册上下文的类型，参见[为上下文声明类型](#为上下文声明类型)。
 
 让我们尝试调用这个查询：
 ```shell
@@ -211,6 +212,49 @@ createServer(yoga).listen(4000, () => {
 ```
 在上面的代码中，我们在 `z.transform` 中使用 `useUser()` 来获取上下文中的用户信息，并将其作为 `name` 的值返回。
 
+## 为上下文声明类型
+
+默认情况下，GQLoom 将上下文的类型视为 `object`：这就是本页的示例向 `useContext` 传入 `YogaInitialContext` 或对 `payload.context` 进行类型断言的原因。
+你也可以通过声明合并（declaration merging）扩展 `@gqloom/core` 的 `GQLoomRegister` 接口，为整个应用一次性注册上下文的类型：
+
+```ts twoslash
+// @filename: src/gqloom.d.ts
+import "@gqloom/core"
+import type { YogaInitialContext } from "graphql-yoga"
+
+declare module "@gqloom/core" {
+  interface GQLoomRegister {
+    context: YogaInitialContext
+  }
+}
+
+// @filename: src/index.ts
+import { type Middleware, query, resolver } from "@gqloom/core"
+import { useContext } from "@gqloom/core/context"
+import * as v from "valibot"
+
+const helloResolver = resolver({
+  hello: query(v.string()).resolve((_input, payload) => {
+    const user = payload?.context.request.headers.get("Authorization") // [!code hl]
+    return `Hello, ${user ?? "World"}`
+  }),
+})
+
+const authGuard: Middleware = ({ next }) => {
+  const user = useContext().request.headers.get("Authorization") // [!code hl]
+  if (!user) throw new Error("Please login first")
+  return next()
+}
+```
+
+将这段声明放在一个 `.d.ts` 文件中，例如上面的 `src/gqloom.d.ts`，或者放在任何被 `tsconfig.json` 包含的模块中。
+该文件必须是一个模块，即至少包含一个 `import` 或 `export`（这里是 `import "@gqloom/core"`），否则它会声明一个新的 `"@gqloom/core"` 模块，而不是扩展已有的模块。
+此后，解析函数和中间件中的 `useContext()` 与 `payload.context` 都将具有注册的类型，无需泛型参数或类型断言，如上面的 `src/index.ts` 所示。
+
+显式的泛型参数仍然优先于注册的类型：`useContext<OtherContext>()` 返回 `OtherContext`，`ResolverPayload<OtherContext>` 的上下文类型为 `OtherContext`。
+如果没有注册，上下文的类型仍然是 `object`。
+注册只影响类型：在解析器之外调用，或者未使用 `asyncContextProvider` 时，`useContext()` 仍然返回 `undefined`。
+
 ## 记忆化
 
 考虑我们通过以下自定义函数来访问用户：
@@ -314,6 +358,10 @@ const helloResolver = resolver({
   }),
 })
 ```
+:::
+
+::: tip
+如果已经按照[为上下文声明类型](#为上下文声明类型)注册了上下文的类型，`payload.context` 已经具有注册的类型，无需进行类型断言。
 :::
 
 #### 中间件

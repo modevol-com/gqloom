@@ -16,12 +16,7 @@ import {
   Property,
 } from "@mikro-orm/decorators/legacy"
 import { defineConfig, MikroORM } from "@mikro-orm/libsql"
-import {
-  GraphQLNonNull,
-  type GraphQLOutputType,
-  printSchema,
-  printType,
-} from "graphql"
+import { GraphQLNonNull, printSchema, printType } from "graphql"
 import { beforeAll, describe, expect, it } from "vitest"
 import { MikroResolverFactory, MikroWeaver, mikroSilk } from "../src"
 
@@ -122,7 +117,7 @@ describe("decorators + class entities (GraphQL schema)", () => {
     expect(authorType).toBeDefined()
     const unwrapped =
       authorType instanceof GraphQLNonNull
-        ? (authorType as GraphQLNonNull<GraphQLOutputType>).ofType
+        ? (authorType as GraphQLNonNull<any>).ofType
         : authorType
     const printed = printType(unwrapped as any)
     expect(printed).toContain("DecoratorAuthor")

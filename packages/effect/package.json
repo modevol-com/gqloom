@@ -1,6 +1,6 @@
 {
   "name": "@gqloom/effect",
-  "version": "0.15.0",
+  "version": "0.17.1",
   "description": "Create GraphQL schema and resolvers easily using Effect Schema!",
   "type": "module",
   "main": "./dist/index.js",
@@ -39,11 +39,11 @@
   "peerDependencies": {
     "@gqloom/core": ">= 0.12.0",
     "effect": ">= 3.0.0",
-    "graphql": ">= 16.8.0"
+    "graphql": "^16.8.0 || ^17.0.0"
   },
   "devDependencies": {
     "@gqloom/core": "workspace:*",
-    "effect": "^3.22.1"
+    "effect": "^3.22.4"
   },
   "homepage": "https://gqloom.dev/",
   "repository": {

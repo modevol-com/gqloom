@@ -215,7 +215,7 @@ export class MikroWeaver {
     const config = MikroWeaver.ObjectConfigMap.get(meta)
     const name = entityName ?? meta.className ?? config?.name
 
-    const existing = weaverContext.getGraphQLType(meta)
+    const existing = weaverContext.getGraphQLType<GraphQLObjectType>(meta)
     if (existing != null) return new GraphQLNonNull(existing)
 
     const properties = meta.properties
@@ -476,7 +476,9 @@ export class MikroWeaver {
     memoKey?: object | undefined
   ): GraphQLOutputType {
     const existing =
-      memoKey != null ? weaverContext.getGraphQLType(memoKey) : null
+      memoKey != null
+        ? weaverContext.getGraphQLType<GraphQLObjectType>(memoKey)
+        : null
     if (existing != null) return new GraphQLNonNull(existing)
 
     const name = config?.name ?? meta.className ?? meta.tableName

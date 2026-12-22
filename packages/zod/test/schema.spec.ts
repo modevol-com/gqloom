@@ -13,14 +13,18 @@ import {
   GraphQLFloat,
   GraphQLID,
   GraphQLInt,
+  GraphQLInterfaceType,
   GraphQLList,
   type GraphQLNamedType,
   GraphQLNonNull,
   GraphQLObjectType,
   GraphQLScalarType,
   GraphQLString,
+  graphql,
+  isNonNullType,
   printSchema,
   printType,
+  validateSchema,
 } from "graphql"
 import { describe, expect, expectTypeOf, it } from "vitest"
 import * as z3 from "zod/v3"
@@ -434,6 +438,213 @@ describe("ZodWeaver", () => {
         name: String!
         color: String!
         prize: Float!
+      }"
+    `)
+  })
+
+  it("should share an object type between a raw interface and a woven field", () => {
+    // zod's `$replace` meta type drops the private members of graphql classes,
+    // so object and interface types need a cast to be registered.
+    const asRegistered = <T>(type: T) => type as never
+
+    const Inner = new GraphQLObjectType({
+      name: "ProbeInner",
+      fields: { x: { type: GraphQLString } },
+    })
+    const Outer = new GraphQLObjectType({
+      name: "ProbeOuter",
+      fields: { inner: { type: new GraphQLNonNull(Inner) } },
+    })
+    const Node = new GraphQLInterfaceType({
+      name: "ProbeNode",
+      fields: () => ({
+        id: { type: new GraphQLNonNull(GraphQLString) },
+        outer: { type: Outer },
+      }),
+    })
+
+    const Impl = z
+      .object({
+        __typename: z.literal("ProbeImpl").optional(),
+        id: z.string(),
+        outer: z.unknown().register(asField, { type: asRegistered(Outer) }),
+      })
+      .register(asObjectType, { interfaces: [asRegistered(Node)] })
+
+    const Woven = z
+      .object({
+        inner: z.unknown().register(asField, {
+          type: asRegistered(new GraphQLNonNull(Inner)),
+        }),
+      })
+      .register(asObjectType, { name: "ProbeWoven" })
+
+    const schema = ZodWeaver.weave(
+      resolver({
+        probe: query(Impl, () => ({ id: "1", outer: null })),
+        woven: query(Woven, () => ({ inner: { x: "1" } })),
+      })
+    )
+
+    expect(validateSchema(schema)).toEqual([])
+    expect(printSchema(schema)).toMatchInlineSnapshot(`
+      "type Query {
+        probe: ProbeImpl!
+        woven: ProbeWoven!
+      }
+
+      type ProbeImpl implements ProbeNode {
+        id: String!
+        outer: ProbeOuter
+      }
+
+      interface ProbeNode {
+        id: String!
+        outer: ProbeOuter
+      }
+
+      type ProbeOuter {
+        inner: ProbeInner!
+      }
+
+      type ProbeInner {
+        x: String
+      }
+
+      type ProbeWoven {
+        inner: ProbeInner!
+      }"
+    `)
+  })
+
+  it("should share a nested Zod object between a Zod interface and a woven field", () => {
+    const Inner = z
+      .object({ x: z.string().nullish() })
+      .register(asObjectType, { name: "ProbeInner" })
+    const Outer = z
+      .object({ inner: Inner })
+      .register(asObjectType, { name: "ProbeOuter" })
+    const Node = z.object({
+      __typename: z.literal("ProbeNode").nullish(),
+      id: z.string(),
+      outer: Outer.nullish(),
+    })
+    const Impl = z
+      .object({
+        __typename: z.literal("ProbeImpl").optional(),
+        id: z.string(),
+        outer: Outer.nullish(),
+      })
+      .register(asObjectType, { interfaces: [Node] })
+    const Woven = z
+      .object({ inner: Inner })
+      .register(asObjectType, { name: "ProbeWoven" })
+
+    const schema = ZodWeaver.weave(
+      resolver({
+        probe: query(Impl, () => ({ id: "1", outer: null })),
+        woven: query(Woven, () => ({ inner: { x: "1" } })),
+      })
+    )
+
+    expect(validateSchema(schema)).toEqual([])
+    expect(printSchema(schema)).toMatchInlineSnapshot(`
+      "type Query {
+        probe: ProbeImpl!
+        woven: ProbeWoven!
+      }
+
+      type ProbeImpl implements ProbeNode {
+        id: String!
+        outer: ProbeOuter
+      }
+
+      interface ProbeNode {
+        id: String!
+        outer: ProbeOuter
+      }
+
+      type ProbeOuter {
+        inner: ProbeInner!
+      }
+
+      type ProbeInner {
+        x: String
+      }
+
+      type ProbeWoven {
+        inner: ProbeInner!
+      }"
+    `)
+  })
+
+  it("should share a raw object type between a Zod interface and a woven field", () => {
+    // zod's `$replace` meta type drops the private members of graphql classes,
+    // so object types need a cast to be registered as a field type.
+    const asRegistered = <T>(type: T) => type as never
+
+    const Inner = new GraphQLObjectType({
+      name: "ProbeInner",
+      fields: { x: { type: GraphQLString } },
+    })
+    const Outer = new GraphQLObjectType({
+      name: "ProbeOuter",
+      fields: { inner: { type: new GraphQLNonNull(Inner) } },
+    })
+    const Node = z.object({
+      __typename: z.literal("ProbeNode").nullish(),
+      id: z.string(),
+      outer: z.unknown().register(asField, { type: asRegistered(Outer) }),
+    })
+    const Impl = z
+      .object({
+        __typename: z.literal("ProbeImpl").optional(),
+        id: z.string(),
+        outer: z.unknown().register(asField, { type: asRegistered(Outer) }),
+      })
+      .register(asObjectType, { interfaces: [Node] })
+    const Woven = z
+      .object({
+        inner: z.unknown().register(asField, {
+          type: asRegistered(new GraphQLNonNull(Inner)),
+        }),
+      })
+      .register(asObjectType, { name: "ProbeWoven" })
+
+    const schema = ZodWeaver.weave(
+      resolver({
+        probe: query(Impl, () => ({ id: "1", outer: null })),
+        woven: query(Woven, () => ({ inner: { x: "1" } })),
+      })
+    )
+
+    expect(validateSchema(schema)).toEqual([])
+    expect(printSchema(schema)).toMatchInlineSnapshot(`
+      "type Query {
+        probe: ProbeImpl!
+        woven: ProbeWoven!
+      }
+
+      type ProbeImpl implements ProbeNode {
+        id: String!
+        outer: ProbeOuter
+      }
+
+      interface ProbeNode {
+        id: String!
+        outer: ProbeOuter
+      }
+
+      type ProbeOuter {
+        inner: ProbeInner!
+      }
+
+      type ProbeInner {
+        x: String
+      }
+
+      type ProbeWoven {
+        inner: ProbeInner!
       }"
     `)
   })
@@ -879,6 +1090,133 @@ describe("ZodWeaver", () => {
           color: String!
         }"
       `)
+    })
+  })
+
+  describe("wrapper nullability (issue #425)", () => {
+    it("preserves inner nullability for readonly, lazy, and catch wrappers", () => {
+      expect(getGraphQLType(z.string().nullable().readonly())).toEqual(
+        GraphQLString
+      )
+      expect(getGraphQLType(z.string().optional().readonly())).toEqual(
+        GraphQLString
+      )
+      expect(getGraphQLType(z.lazy(() => z.string().nullable()))).toEqual(
+        GraphQLString
+      )
+      expect(getGraphQLType(z.string().nullable().catch(null))).toEqual(
+        GraphQLString
+      )
+
+      expect(getGraphQLType(z.string().readonly())).toEqual(
+        new GraphQLNonNull(GraphQLString)
+      )
+      expect(getGraphQLType(z.lazy(() => z.string()))).toEqual(
+        new GraphQLNonNull(GraphQLString)
+      )
+      expect(getGraphQLType(z.string().catch("x"))).toEqual(
+        new GraphQLNonNull(GraphQLString)
+      )
+      expect(getGraphQLType(z.string().optional().nonoptional())).toEqual(
+        new GraphQLNonNull(GraphQLString)
+      )
+    })
+
+    it("handles nested wrapper order", () => {
+      expect(
+        getGraphQLType(z.string().nullable().readonly().catch(null))
+      ).toEqual(GraphQLString)
+      expect(
+        getGraphQLType(z.lazy(() => z.string().nullable().readonly()))
+      ).toEqual(GraphQLString)
+      expect(
+        getGraphQLType(z.readonly(z.lazy(() => z.string().optional())))
+      ).toEqual(GraphQLString)
+    })
+
+    it("weaves issue reproduction schema and executes nullable resolvers", async () => {
+      interface Node {
+        id: string
+        parent: Node | null
+      }
+      const Node: z.ZodType<Node> = z
+        .object({
+          id: z.string(),
+          get parent() {
+            return z.lazy(() => Node.nullable())
+          },
+        })
+        .meta({ title: "Node" })
+
+      const Item = z
+        .object({ a: z.number().optional().readonly() })
+        .meta({ title: "Item" })
+
+      const r = resolver({
+        optReadonly: query(z.string().optional().readonly())
+          .input({ filter: z.string().optional().readonly() })
+          .resolve(() => undefined),
+        nullReadonly: query(z.string().nullable().readonly()).resolve(
+          () => null
+        ),
+        lazyNullable: query(z.lazy(() => z.string().nullable())).resolve(
+          () => null
+        ),
+        nullCatch: query(z.string().nullable().catch(null)).resolve(() => null),
+        node: query(Node).resolve(() => ({ id: "1", parent: null })),
+        item: query(Item).resolve(() => ({})),
+      })
+
+      expect(printResolver(r)).toMatchInlineSnapshot(`
+        "type Query {
+          optReadonly(filter: String): String
+          nullReadonly: String
+          lazyNullable: String
+          nullCatch: String
+          node: Node!
+          item: Item!
+        }
+
+        type Node {
+          id: String!
+          parent: Node
+        }
+
+        type Item {
+          a: Float
+        }"
+      `)
+
+      const schema = ZodWeaver.weave(r)
+      expect(
+        JSON.stringify(
+          await graphql({
+            schema,
+            source: "{ nullReadonly lazyNullable nullCatch }",
+          })
+        )
+      ).toBe(
+        JSON.stringify({
+          data: { nullReadonly: null, lazyNullable: null, nullCatch: null },
+        })
+      )
+      expect(
+        JSON.stringify(
+          await graphql({
+            schema,
+            source: "{ node { id parent { id } } }",
+          })
+        )
+      ).toBe(JSON.stringify({ data: { node: { id: "1", parent: null } } }))
+    })
+
+    it("uses nullability from inner schema on object fields", () => {
+      let gqlType = getGraphQLType(
+        z.object({ value: z.string().nullable().readonly() })
+      )
+      while (isNonNullType(gqlType)) gqlType = gqlType.ofType
+      const valueType = (gqlType as GraphQLObjectType).getFields().value.type
+      expect(isNonNullType(valueType)).toBe(false)
     })
   })
 })

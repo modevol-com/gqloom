@@ -445,7 +445,8 @@ export class DrizzleInputFactory<TTable extends Table> {
   }
 
   protected static columnFilters(column: Column) {
-    const gqlType = DrizzleWeaver.getColumnType(column)
+    const rawType = DrizzleWeaver.getColumnType(column)
+    const gqlType = isNonNullType(rawType) ? rawType.ofType : rawType
     const baseName = DrizzleInputFactory.columnFiltersBaseName(column, gqlType)
     const name = `${baseName}Filters`
     const existing = weaverContext.getNamedType(name) as GraphQLObjectType

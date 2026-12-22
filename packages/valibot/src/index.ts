@@ -225,10 +225,14 @@ export class ValibotWeaver {
       }
       case "non_nullable":
       case "non_nullish":
-      case "non_optional":
-        return new GraphQLNonNull(
-          ValibotWeaver.toGraphQLType(schema.wrapped, schema, ...wrappers)
+      case "non_optional": {
+        const inner = ValibotWeaver.toGraphQLType(
+          schema.wrapped,
+          schema,
+          ...wrappers
         )
+        return isNonNullType(inner) ? inner : new GraphQLNonNull(inner)
+      }
       case "nullable":
       case "nullish":
       case "optional":

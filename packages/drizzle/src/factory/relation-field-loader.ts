@@ -1,5 +1,4 @@
 import {
-  type BaseField,
   getMemoizationMap,
   LoomDataLoader,
   mapValue,
@@ -82,7 +81,7 @@ export class RelationFieldsLoader extends LoomDataLoader<
       selector: (loader: RelationFieldsLoader) => RelationFieldSelector,
       parent: Record<string, unknown>,
       args: any,
-      payload: ResolverPayload<object, BaseField> | undefined,
+      payload: ResolverPayload | undefined,
     ][]
   ): Promise<any[]> {
     const inputs = inputBatch.map<RelationFieldsLoaderInput>(

@@ -377,6 +377,46 @@ describe("drizzleSilk", () => {
     `)
   })
 
+  it("should not double-wrap NonNull when presetGraphQLType returns NonNull", () => {
+    const GraphQLDate = new GraphQLScalarType<Date, string>({ name: "Date" })
+
+    const config = DrizzleWeaver.config({
+      presetGraphQLType: (column) => {
+        if (extractExtendedColumnType(column).constraint === "date") {
+          return new GraphQLNonNull(GraphQLDate)
+        }
+      },
+    })
+
+    const Bar = drizzleSilk(
+      pgTable("bar", {
+        createdAt: pg.timestamp(),
+        updatedAt: pg.timestamp().notNull(),
+      })
+    )
+
+    const r1 = resolver({
+      bar: query(Bar, () => ({
+        createdAt: null,
+        updatedAt: new Date(),
+      })),
+    })
+
+    const schema = weave(DrizzleWeaver, config, r1)
+    expect(printSchema(schema)).toMatchInlineSnapshot(`
+      "type Query {
+        bar: BarItem!
+      }
+
+      type BarItem {
+        createdAt: Date
+        updatedAt: Date!
+      }
+
+      scalar Date"
+    `)
+  })
+
   it("should map geometric and custom column types", () => {
     const customType = pg.customType<{
       data: number

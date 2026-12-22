@@ -361,7 +361,9 @@ export class DrizzleWeaver {
         ? column.dimensions
         : 0
     for (let i = 0; i < dimensions; i++) {
-      gqlType = new GraphQLList(new GraphQLNonNull(gqlType))
+      gqlType = new GraphQLList(
+        isNonNullType(gqlType) ? gqlType : new GraphQLNonNull(gqlType)
+      )
     }
     return gqlType
   }

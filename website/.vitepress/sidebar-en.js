@@ -122,4 +122,22 @@ export default [
       },
     ],
   },
+  {
+    text: "Migrations",
+    collapsed: false,
+    items: [
+      {
+        text: "From TypeGraphQL",
+        link: "/docs/migrations/from-typegraphql",
+      },
+      {
+        text: "From Pothos",
+        link: "/docs/migrations/from-pothos",
+      },
+      {
+        text: "From Nexus",
+        link: "/docs/migrations/from-nexus",
+      },
+    ],
+  },
 ]

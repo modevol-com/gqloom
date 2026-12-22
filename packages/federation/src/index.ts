@@ -17,7 +17,7 @@ type ResolveReference<
   TRequiredKey extends keyof TEntity,
 > = (
   parent: Pick<TEntity, TRequiredKey>,
-  context: object,
+  context: ResolverPayload["context"],
   info: GraphQLResolveInfo
 ) => MayPromise<TEntity | null | undefined>
 

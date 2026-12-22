@@ -16,6 +16,7 @@
 `options` 还可以直接作为 `next` 函数使用。
  
 另外，我们还可以通过 `useContext()` 和 `useResolverPayload()` 获取到当前解析函数的上下文以及更多信息。
+`payload.context` 与 `useContext()` 的类型为在 `GQLoomRegister` 中注册的上下文类型（未注册时为 `object`），参见[为上下文声明类型](./context#为上下文声明类型)。
 
 一个最基础的中间件函数如下：
 

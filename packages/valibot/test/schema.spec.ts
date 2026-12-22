@@ -244,10 +244,35 @@ describe("ValibotWeaver", () => {
     expect(getGraphQLType(v.nonNullish(v.string()))).toEqual(
       new GraphQLNonNull(GraphQLString)
     )
+    expect(getGraphQLType(v.nonNullable(v.nonOptional(v.string())))).toEqual(
+      new GraphQLNonNull(GraphQLString)
+    )
+    expect(
+      getGraphQLType(v.nonNullish(v.nullable(v.nonOptional(v.string()))))
+    ).toEqual(new GraphQLNonNull(GraphQLString))
 
     expect(getGraphQLType(v.nullable(v.string()))).toEqual(GraphQLString)
     expect(getGraphQLType(v.optional(v.string()))).toEqual(GraphQLString)
     expect(getGraphQLType(v.nullish(v.string()))).toEqual(GraphQLString)
+  })
+
+  it("should not double-wrap NonNull when presetGraphQLType returns NonNull", () => {
+    const config = ValibotWeaver.config({
+      presetGraphQLType: (schema) => {
+        if (schema.type === "string") {
+          return new GraphQLNonNull(GraphQLString)
+        }
+      },
+    })
+    const r = resolver({
+      hello: query(v.nonNullable(v.string()), () => "hi"),
+    })
+    const schema = ValibotWeaver.weave(config, r)
+    expect(printSchema(schema)).toMatchInlineSnapshot(`
+      "type Query {
+        hello: String!
+      }"
+    `)
   })
   it("should handle array", () => {
     expect(getGraphQLType(v.array(v.string()))).toEqual(

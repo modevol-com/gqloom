@@ -1,6 +1,12 @@
 name: Setup
 description: Sets up Node.js and pnpm
 
+inputs:
+  graphql:
+    description: Version range of graphql.js to install instead of the lockfile's (e.g. ^17.1.0). Empty keeps the lockfile.
+    required: false
+    default: ""
+
 runs:
   using: composite
   steps:
@@ -16,6 +22,12 @@ runs:
         registry-url: "https://registry.npmjs.org"
         cache: pnpm
 
+    - name: Use graphql.js ${{ inputs.graphql }}
+      if: inputs.graphql != ''
+      shell: bash
+      # The override pins every workspace package (examples and website included) to one graphql.
+      run: npm pkg set "devDependencies.graphql=${{ inputs.graphql }}" "pnpm.overrides.graphql=${{ inputs.graphql }}"
+
     - name: Install dependencies
       shell: bash
-      run: pnpm install
+      run: pnpm install ${{ inputs.graphql != '' && '--no-frozen-lockfile --prefer-offline' || '' }}

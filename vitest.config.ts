@@ -1,3 +1,4 @@
+import { createRequire } from "node:module"
 import * as path from "path"
 import { defineConfig, defineProject } from "vitest/config"
 
@@ -7,7 +8,16 @@ const alias = (name: string) => {
   return { find, replacement }
 }
 
-const graphqlPath = path.join(__dirname, "node_modules", "graphql", "index.js")
+/**
+ * The entry point of graphql that Node itself loads, so that the code Vitest
+ * transforms and the dependencies Node loads natively share one instance.
+ * graphql v16 resolves to `index.js`; v17 has conditional exports and resolves
+ * to `index.mjs` (`module-sync`), while Vite would pick `__dev__/index.mjs`
+ * (`development`), a second instance.
+ */
+const graphqlPath = createRequire(path.join(__dirname, "package.json")).resolve(
+  "graphql"
+)
 
 export const dedupeGraphqlConfig = defineProject({
   resolve: { dedupe: ["graphql"] },

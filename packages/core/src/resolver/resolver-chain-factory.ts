@@ -215,7 +215,7 @@ class FieldLoader<
     args: [
       parent: InferParent<TParent, TDependencies>,
       input: InferInputO<TInput>,
-      payload: ResolverPayload<object, Loom.BaseField> | undefined,
+      payload: ResolverPayload | undefined,
     ][]
   ): Promise<any[]> {
     const parents = args.map(([parent]) => parent)

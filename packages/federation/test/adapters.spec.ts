@@ -3,10 +3,11 @@ import { ApolloServerPluginInlineTraceDisabled } from "@apollo/server/plugin/dis
 import { buildSubgraphSchema } from "@apollo/subgraph"
 import { mercuriusFederationPlugin } from "@mercuriusjs/federation"
 import Fastify from "fastify"
+import { versionInfo } from "graphql"
 import gql from "graphql-tag"
 import { createYoga } from "graphql-yoga"
 import { createMercuriusTestClient } from "mercurius-integration-testing"
-import { describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it } from "vitest"
 
 const typeDefs = gql`
   extend schema
@@ -67,7 +68,7 @@ const queries = {
 }
 
 describe("Apollo", () => {
-  const schema = buildSubgraphSchema({ typeDefs, resolvers })
+  const schema = buildSubgraphSchema([{ typeDefs, resolvers }])
   const server = new ApolloServer({
     schema,
     plugins: [ApolloServerPluginInlineTraceDisabled()],
@@ -121,7 +122,7 @@ describe("Apollo", () => {
 })
 
 describe("Yoga", () => {
-  const schema = buildSubgraphSchema({ typeDefs, resolvers })
+  const schema = buildSubgraphSchema([{ typeDefs, resolvers }])
   const yoga = createYoga({ schema })
 
   it("should build schema", () => {
@@ -192,13 +193,24 @@ describe("Yoga", () => {
   })
 })
 
-describe("Mercurius", () => {
-  const app = Fastify()
-  app.register(mercuriusFederationPlugin, {
-    schema: typeDefs,
-    resolvers,
+// @mercuriusjs/federation 5.1.1 (the latest) depends on graphql ^16 and rebuilds
+// fields by object spread (`{ ...queryFields._entities, resolve }`), which drops the
+// prototype of the `GraphQLField` class of graphql v17: `field.toConfig is not a function`.
+const isMercuriusFederationSupported = versionInfo.major < 17
+
+describe.runIf(isMercuriusFederationSupported)("Mercurius", () => {
+  // Built in `beforeAll`: Fastify loads a registered plugin even when the tests are skipped.
+  let app: ReturnType<typeof Fastify>
+  let client: ReturnType<typeof createMercuriusTestClient>
+  beforeAll(async () => {
+    app = Fastify()
+    app.register(mercuriusFederationPlugin, {
+      schema: typeDefs,
+      resolvers,
+    })
+    client = createMercuriusTestClient(app)
+    await app.ready()
   })
-  const client = createMercuriusTestClient(app)
 
   it("should build schema", () => {
     expect(app.graphql.schema).toBeDefined()

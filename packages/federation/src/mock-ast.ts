@@ -3,6 +3,7 @@
  * Copyright (c) 2021 Michael Hayes
  * Licensed under the ISC License.
  */
+import * as graphql from "graphql"
 import {
   type ArgumentNode,
   astFromValue,
@@ -19,6 +20,7 @@ import {
   type GraphQLInputField,
   type GraphQLInputFieldMap,
   GraphQLInputObjectType,
+  type GraphQLInputType,
   GraphQLInterfaceType,
   GraphQLList,
   GraphQLNonNull,
@@ -37,8 +39,73 @@ import {
   type ValueNode,
 } from "graphql"
 
+/**
+ * Builds the AST of the default value of an argument or input field,
+ * for both graphql.js v16 (`defaultValue`) and v17 (`default`, `defaultValue` deprecated).
+ */
+function defaultValueNode(
+  input: GraphQLArgument | GraphQLInputField
+): ConstValueNode | undefined {
+  // `default` exists only in v17 (`defaultValue` is deprecated there)
+  const v17Default = (
+    input as { default?: { value?: unknown; literal?: ConstValueNode } }
+  ).default
+  if (v17Default != null) {
+    if (v17Default.literal != null) return v17Default.literal
+    // `valueToLiteral` exists only in v17: read it from the namespace,
+    // a missing named import would break loading the module on v16.
+    const { valueToLiteral } = graphql as unknown as {
+      valueToLiteral?: (
+        value: unknown,
+        type: GraphQLInputType
+      ) => ConstValueNode | undefined
+    }
+    if (valueToLiteral) return valueToLiteral(v17Default.value, input.type)
+  }
+  if (input.defaultValue === undefined) return undefined
+  return astFromValue(input.defaultValue, input.type) as
+    | ConstValueNode
+    | undefined
+}
+
+/**
+ * @apollo/subgraph 2.15's printSubgraphSchema delegates to
+ * printSchemaWithDirectives, which iterates extensions.directives as a record.
+ * Array-form directives would otherwise print as `@0(name: "key", ...)`.
+ */
+function normalizeDirectiveExtensions(target: {
+  extensions?: Record<string, unknown> | null
+}) {
+  const directives = target.extensions?.directives as
+    | DirectiveList
+    | Record<string, {}>
+    | undefined
+  if (!Array.isArray(directives)) return
+
+  const record: Record<string, {} | {}[]> = {}
+  for (const directive of directives) {
+    const args = directive.args ?? {}
+    const existing = record[directive.name]
+    if (existing == null) {
+      record[directive.name] = args
+    } else if (Array.isArray(existing)) {
+      existing.push(args)
+    } else {
+      record[directive.name] = [existing, args]
+    }
+  }
+
+  target.extensions = {
+    ...target.extensions,
+    directives: record,
+  }
+}
+
 export function mockAst(schema: GraphQLSchema) {
   const types = schema.getTypeMap()
+  normalizeDirectiveExtensions(
+    schema as { extensions?: Record<string, unknown> }
+  )
 
   schema.extensionASTNodes = [
     {
@@ -80,6 +147,9 @@ export function mockAst(schema: GraphQLSchema) {
 
   Object.keys(types).forEach((typeName) => {
     const type = types[typeName]
+    normalizeDirectiveExtensions(
+      type as { extensions?: Record<string, unknown> }
+    )
 
     if (type instanceof GraphQLObjectType) {
       type.astNode = {
@@ -259,6 +329,9 @@ function fieldNodes(
 ): FieldDefinitionNode[] {
   return Object.keys(fields).map((fieldName) => {
     const field: GraphQLField<unknown, unknown> = fields[fieldName]
+    normalizeDirectiveExtensions(
+      field as { extensions?: Record<string, unknown> }
+    )
 
     field.astNode = {
       kind: Kind.FIELD_DEFINITION,
@@ -283,11 +356,9 @@ function inputFieldNodes(
 ): InputValueDefinitionNode[] {
   return Object.keys(fields).map((fieldName) => {
     const field: GraphQLInputField = fields[fieldName]
-
-    const defaultValueNode = astFromValue(
-      field.defaultValue,
-      field.type
-    ) as ConstValueNode
+    normalizeDirectiveExtensions(
+      field as { extensions?: Record<string, unknown> }
+    )
 
     field.astNode = {
       kind: Kind.INPUT_VALUE_DEFINITION,
@@ -296,8 +367,7 @@ function inputFieldNodes(
         : undefined,
       name: { kind: Kind.NAME, value: fieldName },
       type: typeNode(field.type),
-      defaultValue:
-        field.defaultValue === undefined ? undefined : defaultValueNode,
+      defaultValue: defaultValueNode(field),
       directives: directiveNodes(
         field.extensions?.directives as DirectiveList,
         field.deprecationReason
@@ -312,11 +382,9 @@ function argumentNodes(
   args: readonly GraphQLArgument[]
 ): InputValueDefinitionNode[] {
   return args.map((arg): InputValueDefinitionNode => {
-    const defaultValueNode = astFromValue(
-      arg.defaultValue,
-      arg.type
-    ) as ConstValueNode
-
+    normalizeDirectiveExtensions(
+      arg as { extensions?: Record<string, unknown> }
+    )
     arg.astNode = {
       kind: Kind.INPUT_VALUE_DEFINITION,
       description: arg.description
@@ -324,8 +392,7 @@ function argumentNodes(
         : undefined,
       name: { kind: Kind.NAME, value: arg.name },
       type: typeNode(arg.type),
-      defaultValue:
-        arg.defaultValue === undefined ? undefined : defaultValueNode,
+      defaultValue: defaultValueNode(arg),
       directives: directiveNodes(
         arg.extensions?.directives as DirectiveList,
         arg.deprecationReason
@@ -340,6 +407,9 @@ function enumValueNodes(
   values: readonly GraphQLEnumValue[]
 ): readonly EnumValueDefinitionNode[] {
   return values.map((value): EnumValueDefinitionNode => {
+    normalizeDirectiveExtensions(
+      value as { extensions?: Record<string, unknown> }
+    )
     value.astNode = {
       kind: Kind.ENUM_VALUE_DEFINITION,
       description: value.description

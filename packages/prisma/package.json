@@ -1,6 +1,6 @@
 {
   "name": "@gqloom/prisma",
-  "version": "0.16.0",
+  "version": "0.17.1",
   "description": "GQLoom integration with Prisma",
   "type": "module",
   "main": "./dist/index.js",
@@ -61,18 +61,18 @@
   "license": "MIT",
   "peerDependencies": {
     "@gqloom/core": ">= 0.16.0",
-    "graphql": ">= 16.8.0",
+    "graphql": "^16.8.0 || ^17.0.0",
     "prisma": ">= 7.0.0"
   },
   "devDependencies": {
     "@gqloom/core": "workspace:*",
     "@gqloom/zod": "workspace:*",
-    "@prisma/adapter-better-sqlite3": "^7.9.1",
-    "@prisma/client": "^7.9.1",
+    "@prisma/adapter-better-sqlite3": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "@types/better-sqlite3": "^7.6.13",
-    "better-sqlite3": "^12.6.2",
-    "prisma": "^7.9.1",
-    "zod": "4.4.3"
+    "better-sqlite3": "^13.0.3",
+    "prisma": "^7.10.1",
+    "zod": "4.6.7"
   },
   "homepage": "https://gqloom.dev/",
   "repository": {
@@ -84,7 +84,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@prisma/generator-helper": "^7.9.1",
+    "@prisma/generator-helper": "^7.10.1",
     "ts-morph": "^28.0.0"
   }
 }

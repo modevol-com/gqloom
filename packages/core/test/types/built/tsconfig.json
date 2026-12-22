@@ -1,0 +1,17 @@
+{
+  // The fixture of ../register, checked against the built typings the way an
+  // application sees them: NodeNext resolution, no "source" export condition,
+  // no "paths" to the sources. Run after build.
+  // register.ts is ESM ("type": "module") and reads dist/*.d.ts; register.cts,
+  // its copy, is CommonJS and reads dist/*.d.cts, a separate chunk.
+  "compilerOptions": {
+    "strict": true,
+    "target": "ESNext",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "skipLibCheck": false,
+    "noEmit": true
+  },
+  "files": ["../register/register.ts", "./register.cts"]
+}

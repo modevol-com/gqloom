@@ -1,6 +1,6 @@
 {
   "name": "@gqloom/core",
-  "version": "0.16.1",
+  "version": "0.17.1",
   "description": "Create GraphQL schema and resolvers with TypeScript.",
   "type": "module",
   "main": "./dist/index.js",
@@ -37,13 +37,14 @@
   },
   "scripts": {
     "build": "tsdown",
-    "check:type": "tsgo --noEmit"
+    "check:type": "tsgo --noEmit && tsgo --noEmit -p test/types/register && node test/types/built/check-sync.mjs",
+    "check:type:dist": "tsgo --noEmit -p test/types/built"
   },
   "files": [
     "dist"
   ],
   "peerDependencies": {
-    "graphql": ">= 16.8.0"
+    "graphql": "^16.8.0 || ^17.0.0"
   },
   "keywords": [
     "gqloom",

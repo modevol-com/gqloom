@@ -1,0 +1,12 @@
+{
+  // A program of its own: the registration in register.ts is global to the
+  // program, so it must not be part of any other one (the root and package
+  // tsconfig files exclude test/types/). Checked against the sources, through
+  // the root paths.
+  "extends": "../../../../../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["."],
+  "exclude": []
+}

@@ -79,6 +79,7 @@ createServer(yoga).listen(4000, () => {
 
 In the code above, we use the `useContext` function to get the `Authorization` header of the current request from the context and concatenate it with the `Hello` string.
 The `useContext` function accepts a generic parameter that specifies the type of the context, in this case we passed in the `YogaInitialContext` type.
+You can also register the context type once for the whole application, see [Typing the Context](#typing-the-context).
 
 Let's try to call this query:
 ```shell
@@ -211,6 +212,49 @@ createServer(yoga).listen(4000, () => {
 ```
 In the code above, we use `useUser()` in `z.transform` to get the user information in the context and return it as the value of `name`.
 
+## Typing the Context
+
+By default, GQLoom types the context as `object`: that is why the examples on this page pass `YogaInitialContext` to `useContext` or cast `payload.context`.
+Instead, you can register the context type of your application once, by declaration merging the `GQLoomRegister` interface of `@gqloom/core`:
+
+```ts twoslash
+// @filename: src/gqloom.d.ts
+import "@gqloom/core"
+import type { YogaInitialContext } from "graphql-yoga"
+
+declare module "@gqloom/core" {
+  interface GQLoomRegister {
+    context: YogaInitialContext
+  }
+}
+
+// @filename: src/index.ts
+import { type Middleware, query, resolver } from "@gqloom/core"
+import { useContext } from "@gqloom/core/context"
+import * as v from "valibot"
+
+const helloResolver = resolver({
+  hello: query(v.string()).resolve((_input, payload) => {
+    const user = payload?.context.request.headers.get("Authorization") // [!code hl]
+    return `Hello, ${user ?? "World"}`
+  }),
+})
+
+const authGuard: Middleware = ({ next }) => {
+  const user = useContext().request.headers.get("Authorization") // [!code hl]
+  if (!user) throw new Error("Please login first")
+  return next()
+}
+```
+
+Put this declaration in a `.d.ts` file, such as `src/gqloom.d.ts` above, or in any module included by your `tsconfig.json`.
+The file must be a module, that is, contain at least one `import` or `export` (here `import "@gqloom/core"`), otherwise it declares a new module `"@gqloom/core"` instead of augmenting the existing one.
+From then on, `useContext()` and `payload.context` in resolver functions and middleware have the registered type, without a type argument or a cast, as in `src/index.ts` above.
+
+An explicit type argument still takes precedence over the registered type: `useContext<OtherContext>()` returns `OtherContext`, and `ResolverPayload<OtherContext>` has a context of type `OtherContext`.
+Without a registration, the context stays `object`.
+The registration only changes types: `useContext()` still returns `undefined` when it is called outside a resolver or when `asyncContextProvider` is not used.
+
 ## Memorization
 
 Consider that we access the user through the following custom function:
@@ -314,6 +358,10 @@ const helloResolver = resolver({
   }),
 })
 ```
+:::
+
+::: tip
+With the context type registered, as described in [Typing the Context](#typing-the-context), `payload.context` already has the registered type and the cast is unnecessary.
 :::
 
 #### Middleware

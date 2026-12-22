@@ -134,6 +134,16 @@ pnpm test
 
 > **Tip**: If you are only modifying other packages (like `@gqloom/valibot`, `@gqloom/zod`, etc.), you can skip the Docker-related steps.
 
+**Testing against graphql.js v17**: the repository is developed against graphql.js v16, the lowest supported version. CI also runs against v17; to do it locally:
+
+```bash
+npm pkg set "devDependencies.graphql=^17.1.0" "pnpm.overrides.graphql=^17.1.0"
+pnpm install --no-frozen-lockfile
+pnpm build && pnpm test
+# back to v16
+git checkout package.json pnpm-lock.yaml && pnpm install
+```
+
 **Test Coverage**: `pnpm coverage`
 
 ### Code Style
