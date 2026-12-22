@@ -31,7 +31,6 @@ import {
   GraphQLString,
   isNonNullType,
 } from "graphql"
-
 import { getEnumNameByColumn, getValue } from "./helper"
 import type {
   DrizzleSilkConfig,
@@ -40,12 +39,6 @@ import type {
   HideFields,
   SelectiveTable,
 } from "./types"
-
-/**
- * An output type that is not non-null. graphql.js v17 requires it for
- * `new GraphQLNonNull(type)`; v16 has no such alias, hence the `Exclude`.
- */
-type NullableOutputType = Exclude<GraphQLOutputType, GraphQLNonNull<any>>
 
 export class DrizzleWeaver {
   public static vendor = "gqloom.drizzle"
@@ -199,7 +192,7 @@ export class DrizzleWeaver {
             (column as Column as PgArray<any, any>).baseColumn
           )
           return new GraphQLList(
-            new GraphQLNonNull(innerType as NullableOutputType)
+            isNonNullType(innerType) ? innerType : new GraphQLNonNull(innerType)
           )
         }
         throw new Error(`Type: ${column.columnType} is not implemented!`)

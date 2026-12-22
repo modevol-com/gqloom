@@ -27,7 +27,6 @@ import {
   isNonNullType,
   isObjectType,
 } from "graphql"
-
 import type * as v from "valibot"
 import { type AsObjectTypeMetadata, ValibotMetadataCollector } from "./metadata"
 import type {
@@ -38,12 +37,6 @@ import type {
   ValibotWeaverConfigOptions,
 } from "./types"
 import { flatVariant, nullishTypes } from "./utils"
-
-/**
- * An output type that is not non-null. graphql.js v17 requires it for
- * `new GraphQLNonNull(type)`; v16 has no such alias, hence the `Exclude`.
- */
-type NullableOutputType = Exclude<GraphQLOutputType, GraphQLNonNull<any>>
 
 export class ValibotWeaver {
   public static vendor = "valibot"
@@ -232,14 +225,14 @@ export class ValibotWeaver {
       }
       case "non_nullable":
       case "non_nullish":
-      case "non_optional":
-        return new GraphQLNonNull(
-          ValibotWeaver.toGraphQLType(
-            schema.wrapped,
-            schema,
-            ...wrappers
-          ) as NullableOutputType
+      case "non_optional": {
+        const inner = ValibotWeaver.toGraphQLType(
+          schema.wrapped,
+          schema,
+          ...wrappers
         )
+        return isNonNullType(inner) ? inner : new GraphQLNonNull(inner)
+      }
       case "nullable":
       case "nullish":
       case "optional":

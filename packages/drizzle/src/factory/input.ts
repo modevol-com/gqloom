@@ -15,20 +15,12 @@ import {
   GraphQLList,
   GraphQLNonNull,
   GraphQLObjectType,
-  type GraphQLOutputType,
   GraphQLString,
   isNonNullType,
 } from "graphql"
-
 import { getValue, isColumnVisible } from "../helper"
 import { DrizzleWeaver } from "../index"
 import type { DrizzleResolverFactoryOptions, DrizzleSilkConfig } from "../types"
-
-/**
- * An output type that is not non-null. graphql.js v17 requires it for
- * `new GraphQLNonNull(type)`; v16 has no such alias, hence the `Exclude`.
- */
-type NullableOutputType = Exclude<GraphQLOutputType, GraphQLNonNull<any>>
 
 export class DrizzleInputFactory<TTable extends Table> {
   public constructor(
@@ -376,15 +368,14 @@ export class DrizzleInputFactory<TTable extends Table> {
   }
 
   protected static columnFilters(column: Column) {
-    const gqlType = DrizzleWeaver.getColumnType(column)
+    const rawType = DrizzleWeaver.getColumnType(column)
+    const gqlType = isNonNullType(rawType) ? rawType.ofType : rawType
     const baseName = DrizzleInputFactory.columnFiltersBaseName(column, gqlType)
     const name = `${baseName}Filters`
     const existing = weaverContext.getNamedType(name) as GraphQLObjectType
     if (existing != null) return existing
 
-    const gqlListType = new GraphQLList(
-      new GraphQLNonNull(gqlType as NullableOutputType)
-    )
+    const gqlListType = new GraphQLList(new GraphQLNonNull(gqlType))
     const baseFields: Record<string, GraphQLFieldConfig<any, any, any>> = {
       eq: { type: gqlType },
       ne: { type: gqlType },

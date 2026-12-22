@@ -352,6 +352,41 @@ describe("drizzleSilk", () => {
     `)
   })
 
+  it("should not double-wrap NonNull for array column when presetGraphQLType returns NonNull", () => {
+    const GraphQLDate = new GraphQLScalarType<Date, string>({ name: "Date" })
+
+    const config = DrizzleWeaver.config({
+      presetGraphQLType: (column) => {
+        if (column.dataType === "date") {
+          return new GraphQLNonNull(GraphQLDate)
+        }
+      },
+    })
+
+    const Bar = drizzleSilk(
+      pgTable("bar", {
+        dates: pg.timestamp().array(),
+      })
+    )
+
+    const r1 = resolver({
+      bar: query(Bar, () => ({ dates: [] })),
+    })
+
+    const schema = weave(DrizzleWeaver, config, r1)
+    expect(printSchema(schema)).toMatchInlineSnapshot(`
+      "type Query {
+        bar: BarItem!
+      }
+
+      type BarItem {
+        dates: [Date!]
+      }
+
+      scalar Date"
+    `)
+  })
+
   it("should throw error when not implemented", () => {
     const notImplemented1 = drizzleSilk(
       pgTable("not_implemented", {

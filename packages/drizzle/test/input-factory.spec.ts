@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/node-postgres"
 import * as pg from "drizzle-orm/pg-core"
 import {
   type GraphQLEnumType,
+  GraphQLNonNull,
   type GraphQLObjectType,
   GraphQLScalarType,
   lexicographicSortSchema,
@@ -14,6 +15,7 @@ import {
 import { describe, expect, it } from "vitest"
 import {
   DrizzleInputFactory,
+  DrizzleWeaver,
   drizzleResolverFactory,
   drizzleSilk,
 } from "../src"
@@ -394,5 +396,29 @@ describe("DrizzleInputFactory", () => {
       expect(printed).toContain("role: RoleFilters")
       expect(printed).toContain("authorRole: RoleFilters")
     })
+  })
+
+  it("should unwrap NonNull presetGraphQLType in column filters", () => {
+    const GraphQLDate = new GraphQLScalarType<Date, string>({ name: "Date" })
+    const events = drizzleSilk(
+      pg.pgTable("events", {
+        id: pg.serial("id").primaryKey(),
+        createdAt: pg.timestamp("created_at"),
+      })
+    )
+    const config = DrizzleWeaver.config({
+      presetGraphQLType: (column) => {
+        if (column.dataType === "date") {
+          return new GraphQLNonNull(GraphQLDate)
+        }
+      },
+    })
+    const db = drizzle("postgres://localhost/test", {
+      schema: { events },
+    })
+    const schema = weave(config, drizzleResolverFactory(db, events).resolver())
+    const printed = printType(schema.getType("PgTimestampFilters")!)
+    expect(printed).toContain("eq: Date\n")
+    expect(printed).toContain("inArray: [Date!]")
   })
 })
