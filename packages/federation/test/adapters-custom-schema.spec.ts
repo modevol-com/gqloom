@@ -20,6 +20,16 @@ import { describe, expect, it } from "vitest"
 import { entitiesField } from "../src/federation-types"
 import { mockAst } from "../src/mock-ast"
 
+/**
+ * graphql.js v17 prints a list argument that does not fit on one line as one item
+ * per line; v16 keeps it on one line. Fold it back, so that one snapshot fits both.
+ */
+function foldLists(sdl: string): string {
+  return sdl.replace(/\[\n\s*([^\]]*?)\n\s*\]/g, (_, items: string) => {
+    return `[${items.split(/\n\s*/).join(", ")}]`
+  })
+}
+
 declare module "graphql" {
   export interface GraphQLObjectTypeExtensions {
     directives?:
@@ -147,7 +157,7 @@ const queries = {
 
 describe("schema", () => {
   it("should print Subgraph Schema", () => {
-    expect(printSubgraphSchema(schema)).toMatchInlineSnapshot(`
+    expect(foldLists(printSubgraphSchema(schema))).toMatchInlineSnapshot(`
       "schema @link(url: "https://specs.apollo.dev/federation/v2.6", import: ["@extends", "@external", "@inaccessible", "@key", "@override", "@provides", "@shareable", "@tag"]) {
         query: Query
       }
@@ -174,7 +184,7 @@ describe("schema", () => {
   })
 
   it("should print Schema with Directives", () => {
-    expect(printSchemaWithDirectives(schema)).toMatchInlineSnapshot(`
+    expect(foldLists(printSchemaWithDirectives(schema))).toMatchInlineSnapshot(`
       "schema @link(url: "https://specs.apollo.dev/federation/v2.6", import: ["@extends", "@external", "@inaccessible", "@key", "@override", "@provides", "@shareable", "@tag"]) {
         query: Query
       }

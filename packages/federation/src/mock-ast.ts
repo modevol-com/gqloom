@@ -3,6 +3,7 @@
  * Copyright (c) 2021 Michael Hayes
  * Licensed under the ISC License.
  */
+import * as graphql from "graphql"
 import {
   type ArgumentNode,
   astFromValue,
@@ -19,6 +20,7 @@ import {
   type GraphQLInputField,
   type GraphQLInputFieldMap,
   GraphQLInputObjectType,
+  type GraphQLInputType,
   GraphQLInterfaceType,
   GraphQLList,
   GraphQLNonNull,
@@ -36,6 +38,35 @@ import {
   type TypeNode,
   type ValueNode,
 } from "graphql"
+
+/**
+ * Builds the AST of the default value of an argument or input field,
+ * for both graphql.js v16 (`defaultValue`) and v17 (`default`, `defaultValue` deprecated).
+ */
+function defaultValueNode(
+  input: GraphQLArgument | GraphQLInputField
+): ConstValueNode | undefined {
+  // `default` exists only in v17 (`defaultValue` is deprecated there)
+  const v17Default = (
+    input as { default?: { value?: unknown; literal?: ConstValueNode } }
+  ).default
+  if (v17Default != null) {
+    if (v17Default.literal != null) return v17Default.literal
+    // `valueToLiteral` exists only in v17: read it from the namespace,
+    // a missing named import would break loading the module on v16.
+    const { valueToLiteral } = graphql as unknown as {
+      valueToLiteral?: (
+        value: unknown,
+        type: GraphQLInputType
+      ) => ConstValueNode | undefined
+    }
+    if (valueToLiteral) return valueToLiteral(v17Default.value, input.type)
+  }
+  if (input.defaultValue === undefined) return undefined
+  return astFromValue(input.defaultValue, input.type) as
+    | ConstValueNode
+    | undefined
+}
 
 /**
  * @apollo/subgraph 2.15's printSubgraphSchema delegates to
@@ -329,11 +360,6 @@ function inputFieldNodes(
       field as { extensions?: Record<string, unknown> }
     )
 
-    const defaultValueNode = astFromValue(
-      field.defaultValue,
-      field.type
-    ) as ConstValueNode
-
     field.astNode = {
       kind: Kind.INPUT_VALUE_DEFINITION,
       description: field.description
@@ -341,8 +367,7 @@ function inputFieldNodes(
         : undefined,
       name: { kind: Kind.NAME, value: fieldName },
       type: typeNode(field.type),
-      defaultValue:
-        field.defaultValue === undefined ? undefined : defaultValueNode,
+      defaultValue: defaultValueNode(field),
       directives: directiveNodes(
         field.extensions?.directives as DirectiveList,
         field.deprecationReason
@@ -360,11 +385,6 @@ function argumentNodes(
     normalizeDirectiveExtensions(
       arg as { extensions?: Record<string, unknown> }
     )
-    const defaultValueNode = astFromValue(
-      arg.defaultValue,
-      arg.type
-    ) as ConstValueNode
-
     arg.astNode = {
       kind: Kind.INPUT_VALUE_DEFINITION,
       description: arg.description
@@ -372,8 +392,7 @@ function argumentNodes(
         : undefined,
       name: { kind: Kind.NAME, value: arg.name },
       type: typeNode(arg.type),
-      defaultValue:
-        arg.defaultValue === undefined ? undefined : defaultValueNode,
+      defaultValue: defaultValueNode(arg),
       directives: directiveNodes(
         arg.extensions?.directives as DirectiveList,
         arg.deprecationReason

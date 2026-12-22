@@ -191,7 +191,9 @@ export class DrizzleWeaver {
           const innerType = DrizzleWeaver.getColumnType(
             (column as Column as PgArray<any, any>).baseColumn
           )
-          return new GraphQLList(new GraphQLNonNull(innerType))
+          return new GraphQLList(
+            isNonNullType(innerType) ? innerType : new GraphQLNonNull(innerType)
+          )
         }
         throw new Error(`Type: ${column.columnType} is not implemented!`)
       }

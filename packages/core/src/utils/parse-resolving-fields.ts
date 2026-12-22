@@ -10,6 +10,7 @@ import {
 } from "graphql"
 import type { ResolverPayload } from "../resolver"
 import { DERIVED_DEPENDENCIES } from "./constants"
+import { getVariableValue } from "./graphql-compat"
 import { unwrapType } from "./type"
 
 /**
@@ -365,7 +366,7 @@ class ResolvingFieldsParser {
     if (value.kind === Kind.VARIABLE) {
       // Get value from variables
       const variableName = value.name.value
-      const variableValue = this.info.variableValues?.[variableName]
+      const variableValue = getVariableValue(this.info, variableName)
       return variableValue === true
     }
     return true

@@ -140,7 +140,7 @@ export class LoomObjectType extends GraphQLObjectType {
     const fieldsBySuper = super.getFields()
     this.collectedFieldNames()
     const extraFields = provideWeaverContext(
-      () => toFieldMap(this.mapToFieldConfig(this.extraFields)),
+      () => toFieldMap(this.mapToFieldConfig(this.extraFields), this),
       this.weaverContext
     )
 
@@ -386,7 +386,14 @@ export function getCacheType(
   } else if (isListType(gqlType)) {
     return new GraphQLList(getCacheType(gqlType.ofType, options))
   } else if (isNonNullType(gqlType)) {
-    return new GraphQLNonNull(getCacheType(gqlType.ofType, options))
+    // `ofType` of a non-null type is never non-null; the cast keeps the
+    // `GraphQLNonNull<T extends GraphQLNullableType>` bound happy in graphql v16 and v17.
+    return new GraphQLNonNull(
+      getCacheType(gqlType.ofType, options) as Exclude<
+        GraphQLOutputType,
+        GraphQLNonNull<any>
+      >
+    )
   } else if (isUnionType(gqlType)) {
     const existing = context.loomUnionMap?.get(gqlType)
     if (existing != null) {

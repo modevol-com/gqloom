@@ -61,7 +61,7 @@
   "license": "MIT",
   "peerDependencies": {
     "@gqloom/core": ">= 0.16.0",
-    "graphql": ">= 16.8.0",
+    "graphql": "^16.8.0 || ^17.0.0",
     "prisma": ">= 7.0.0"
   },
   "devDependencies": {
