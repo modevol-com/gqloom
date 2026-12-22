@@ -153,10 +153,6 @@ deno add npm:graphql npm:@gqloom/core npm:arktype npm:@gqloom/json
 </template>
 </Tabs>
 
-::: tip graphql.js 版本
-GQLoom 同时支持 graphql.js v16 和 v17。graphql.js v17 需要 Node.js 22 及以上版本。
-:::
-
 此外，我们还需要选择一个[适配器](./advanced/adapters/)来运行我们的 GraphQL 服务器。  
 这里我们选择 [graphql-yoga](https://the-guild.dev/graphql/yoga-server) 适配器。
 
