@@ -150,12 +150,12 @@ deno add npm:graphql npm:@gqloom/core npm:arktype npm:@gqloom/json
 ```
 :::
 
+</template>
+</Tabs>
+
 ::: tip graphql.js versions
 GQLoom works with both graphql.js v16 and v17. graphql.js v17 requires Node.js 22 or later.
 :::
-
-</template>
-</Tabs>
 
 In addition, we need to choose an [adapter](./advanced/adapters/) to run our GraphQL server.  
 Here we choose the [graphql-yoga](https://the-guild.dev/graphql/yoga-server) adapter.
